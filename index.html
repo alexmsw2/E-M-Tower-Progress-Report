@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>【逢星期四】 E&M Tower Progress Report</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --card: #ffffff;
+      --border: #dfe4ec;
+      --text: #1e293b;
+      --muted: #64748b;
+      --green: #16a34a;
+      --green-hover: #15803d;
+      --green-soft: #dcfce7;
+      --blue: #2563eb;
+      --amber-soft: #fef3c7;
+      --amber-text: #92400e;
+      --danger-soft: #fee2e2;
+      --danger-text: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 16px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", "PingFang HK", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--amber-soft);
+      color: var(--amber-text);
+    }
+    .badge.ok { background: var(--green-soft); color: #166534; }
+    .badge.err { background: var(--danger-soft); color: var(--danger-text); }
+    .date-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .date-box input {
+      border: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      outline: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .icon-btn:hover { background: #f8fafc; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .upload-zone {
+      display: block;
+      border: 2px dashed #94a3b8;
+      border-radius: 12px;
+      padding: 24px 16px;
+      text-align: center;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      margin-bottom: 14px;
+    }
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: var(--blue);
+      background: #eff6ff;
+    }
+    .upload-zone.loaded {
+      border-style: solid;
+      border-color: var(--green);
+      background: #f0fdf4;
+    }
+    .upload-zone input[type="file"] { display: none; }
+    .upload-main {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .result-banner {
+      display: none;
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--green-soft);
+      color: #14532d;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .result-banner.show { display: block; }
+    .result-banner.err {
+      background: var(--danger-soft);
+      color: var(--danger-text);
+    }
+
+    .btn {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+    .btn-excel {
+      background: var(--green);
+      color: #ffffff;
+    }
+    .btn-excel:not(:disabled):hover { background: var(--green-hover); }
+
+    /* Collapsible Part 2 (hidden by default) */
+    details.extra-panel {
+      background: transparent;
+      border-radius: 12px;
+    }
+    details.extra-panel summary {
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      border-radius: 8px;
+    }
+    details.extra-panel summary::-webkit-details-marker { display: none; }
+    details.extra-panel summary::before {
+      content: "▸";
+      font-size: 13px;
+      transition: transform 0.15s ease;
+    }
+    details.extra-panel[open] summary::before {
+      transform: rotate(90deg);
+    }
+    details.extra-panel summary:hover {
+      color: var(--text);
+      background: rgba(15, 23, 42, 0.04);
+    }
+    details.extra-panel .panel-body {
+      margin-top: 8px;
+    }
+
+    .copy-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-top: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .btn-copy {
+      flex-shrink: 0;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-copy:hover { background: #f1f5f9; }
+    .btn-copy.copied {
+      background: var(--text);
+      color: #ffffff;
+      border-color: var(--text);
+    }
+    .copy-text {
+      margin: 0;
+      font-family: inherit;
+      font-size: 13px;
+      color: #334155;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>【逢星期四】 E&amp;M Tower Progress Report</h1>
+      <div class="status-bar">
+        <span id="gsBadge" class="badge">⏳ 同步中...</span>
+        <button id="btnReloadGs" class="icon-btn" type="button" title="重新讀取 Google Sheet">🔄</button>
+        <label class="date-box">
+          <input id="reportDate" type="date" />
+        </label>
+      </div>
+    </div>
+
+    <!-- PART 1: MASTER EXCEL UPDATE -->
+    <div class="card">
+      <h2>總表更新</h2>
+
+      <label id="dropZone" class="upload-zone" for="xlsxInput">
+        <input id="xlsxInput" type="file" accept=".xlsx" />
+        <div id="uploadMainText" class="upload-main">📂 點此選擇或拖入上一期 Excel (.xlsx)</div>
+      </label>
+
+      <div id="mergeBanner" class="result-banner"></div>
+
+      <button id="btnMasterXlsx" class="btn btn-excel" type="button" disabled>⬇️ 下載更新版 Excel (.xlsx)</button>
+    </div>
+
+    <!-- PART 2: SIMPLIFIED VERSION (DEFAULT HIDDEN) -->
+    <details class="extra-panel">
+      <summary>簡易版匯出</summary>
+      <div class="card panel-body">
+        <button id="btnSimpleXlsx" class="btn btn-excel" type="button" disabled>⬇️ 下載簡易版 Excel (.xlsx)</button>
+
+        <div class="copy-row">
+          <button class="btn-copy" type="button" data-copy-target="msgWhatsapp">📋 複製文字</button>
+          <pre id="msgWhatsapp" class="copy-text">【星期四】Tower Progress Report
+
+網頁版：
+https://docs.google.com/spreadsheets/d/1y-QStbLyThxpLKmQaolKIdjPj_nVTvXR2H-zdKeC0DQ/edit?usp=drivesdk</pre>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <script>
+    (function () {
+      const SPREADSHEET_ID = "1y-QStbLyThxpLKmQaolKIdjPj_nVTvXR2H-zdKeC0DQ";
+      const SHEET_NAME = "FS";
+      const MAIN_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+
+      // State
+      let gsGrid = null;
+      let uploadedBuffer = null;
+      let uploadedFileName = "";
+      let processedMasterBlob = null;
+
+      // Elements
+      const gsBadge = document.getElementById("gsBadge");
+      const btnReloadGs = document.getElementById("btnReloadGs");
+      const reportDateInput = document.getElementById("reportDate");
+      const dropZone = document.getElementById("dropZone");
+      const xlsxInput = document.getElementById("xlsxInput");
+      const uploadMainText = document.getElementById("uploadMainText");
+      const mergeBanner = document.getElementById("mergeBanner");
+      const btnMasterXlsx = document.getElementById("btnMasterXlsx");
+      const btnSimpleXlsx = document.getElementById("btnSimpleXlsx");
+
+      // Initialize today's local date (YYYY-MM-DD)
+      function initTodayDate() {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, "0");
+        const dd = String(now.getDate()).padStart(2, "0");
+        reportDateInput.value = `${yyyy}-${mm}-${dd}`;
+      }
+
+      function getCompactDate() {
+        const val = reportDateInput.value;
+        if (val && /^\d{4}-\d{2}-\d{2}$/.test(val)) return val.replace(/-/g, "");
+        const now = new Date();
+        return (
+          now.getFullYear() +
+          String(now.getMonth() + 1).padStart(2, "0") +
+          String(now.getDate()).padStart(2, "0")
+        );
+      }
+
+      // Copy button
+      document.querySelectorAll(".btn-copy").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const targetId = btn.getAttribute("data-copy-target");
+          const text = document.getElementById(targetId).textContent;
+          try {
+            await navigator.clipboard.writeText(text);
+          } catch (_) {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+          }
+          const orig = btn.textContent;
+          btn.textContent = "✅ 已複製";
+          btn.classList.add("copied");
+          setTimeout(() => {
+            btn.textContent = orig;
+            btn.classList.remove("copied");
+          }, 1500);
+        });
+      });
+
+      // RFC 4180 CSV Parser
+      function parseCSV(csvText) {
+        const rows = [];
+        let row = [];
+        let field = "";
+        let inQuotes = false;
+        for (let i = 0; i < csvText.length; i++) {
+          const ch = csvText[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (csvText[i + 1] === '"') {
+                field += '"';
+                i++;
+              } else {
+                inQuotes = false;
+              }
+            } else {
+              field += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === ",") {
+              row.push(field);
+              field = "";
+            } else if (ch === "\r") {
+              if (csvText[i + 1] === "\n") i++;
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = "";
+            } else if (ch === "\n") {
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = "";
+            } else {
+              field += ch;
+            }
+          }
+        }
+        if (field.length > 0 || row.length > 0) {
+          row.push(field);
+          rows.push(row);
+        }
+        return rows;
+      }
+
+      // JSONP fallback for file:// or strict CORS
+      function fetchViaJsonp() {
+        return new Promise((resolve, reject) => {
+          const cbName = "__tkwGvizCb_" + Date.now();
+          const script = document.createElement("script");
+          const timer = setTimeout(() => {
+            cleanup();
+            reject(new Error("Google Sheet 連線逾時"));
+          }, 12000);
+
+          function cleanup() {
+            clearTimeout(timer);
+            delete window[cbName];
+            if (script.parentNode) script.parentNode.removeChild(script);
+          }
+
+          window[cbName] = function (resp) {
+            cleanup();
+            if (!resp || !resp.table || !resp.table.rows) {
+              reject(new Error("無法解析 Google Sheet 回應"));
+              return;
+            }
+            const grid = resp.table.rows.map((r) =>
+              (r.c || []).map((cell) => {
+                if (!cell) return "";
+                if (cell.f != null) return String(cell.f);
+                if (cell.v != null) return String(cell.v);
+                return "";
+              })
+            );
+            resolve(grid);
+          };
+
+          script.onerror = function () {
+            cleanup();
+            reject(new Error("無法連接 Google Sheet，請確認網絡及試算表共用權限"));
+          };
+
+          script.src = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${cbName}&sheet=${encodeURIComponent(SHEET_NAME)}&headers=0&_=${Date.now()}`;
+          document.head.appendChild(script);
+        });
+      }
+
+      async function loadGoogleSheet() {
+        gsBadge.className = "badge";
+        gsBadge.textContent = "⏳ 同步中...";
+        btnSimpleXlsx.disabled = true;
+
+        const urls = [
+          `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&_=${Date.now()}`,
+          `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}&_=${Date.now()}`
+        ];
+
+        let loadedGrid = null;
+        for (const url of urls) {
+          try {
+            const res = await fetch(url, { cache: "no-store" });
+            if (res.ok) {
+              const txt = await res.text();
+              if (txt && txt.includes("29/F")) {
+                loadedGrid = parseCSV(txt);
+                break;
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (!loadedGrid) {
+          try {
+            loadedGrid = await fetchViaJsonp();
+          } catch (err) {
+            gsBadge.className = "badge err";
+            gsBadge.textContent = "❌ 同步失敗";
+            showBanner(err.message, true);
+            return;
+          }
+        }
+
+        gsGrid = loadedGrid;
+        gsBadge.className = "badge ok";
+        gsBadge.textContent = "🟢 已連線 Google Sheet";
+        btnSimpleXlsx.disabled = false;
+
+        if (uploadedBuffer) {
+          await runMasterMerge();
+        }
+      }
+
+      function getGsTowerStartRows() {
+        const starts = [];
+        if (gsGrid) {
+          for (let i = 0; i < gsGrid.length; i++) {
+            const c0 = String((gsGrid[i] && gsGrid[i][0]) || "").trim();
+            if (c0 === "29/F") starts.push(i + 1);
+          }
+        }
+        return {
+          t1Start: starts[0] || 4,
+          t2Start: starts[1] || 29
+        };
+      }
+
+      function getGsVal(row1, col1) {
+        if (!gsGrid) return "";
+        const r = gsGrid[row1 - 1];
+        if (!r) return "";
+        return String(r[col1 - 1] == null ? "" : r[col1 - 1]).trim();
+      }
+
+      function colToLetter(c) {
+        let s = "";
+        let n = c;
+        while (n > 0) {
+          const m = (n - 1) % 26;
+          s = String.fromCharCode(65 + m) + s;
+          n = Math.floor((n - 1) / 26);
+        }
+        return s;
+      }
+
+      function letterToCol(letters) {
+        let n = 0;
+        for (let i = 0; i < letters.length; i++) {
+          n = n * 26 + (letters.charCodeAt(i) - 64);
+        }
+        return n;
+      }
+
+      function showBanner(msg, isError) {
+        mergeBanner.textContent = msg;
+        mergeBanner.className = "result-banner show" + (isError ? " err" : "");
+      }
+
+      // Surgical lossless XLSX merger
+      async function processMasterWorkbook(arrayBuffer) {
+        const zip = await JSZip.loadAsync(arrayBuffer);
+        const parser = new DOMParser();
+        const serializer = new XMLSerializer();
+
+        async function readXml(path) {
+          const f = zip.file(path);
+          if (!f) throw new Error(`檔案缺少必要組件：${path}`);
+          const txt = await f.async("string");
+          return parser.parseFromString(txt, "application/xml");
+        }
+
+        const wbDoc = await readXml("xl/workbook.xml");
+        const relsDoc = await readXml("xl/_rels/workbook.xml.rels");
+        const relMap = new Map();
+        Array.from(relsDoc.getElementsByTagName("Relationship")).forEach((rel) => {
+          relMap.set(rel.getAttribute("Id"), rel.getAttribute("Target"));
+        });
+
+        const sheetPathMap = new Map();
+        Array.from(wbDoc.getElementsByTagName("sheet")).forEach((sh) => {
+          const name = sh.getAttribute("name");
+          const rId =
+            sh.getAttribute("r:id") ||
+            sh.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id");
+          let target = relMap.get(rId) || "";
+          if (target && !target.startsWith("xl/")) {
+            target = "xl/" + target.replace(/^\/+/, "");
+          }
+          sheetPathMap.set(name, target);
+        });
+
+        const fsPath = sheetPathMap.get("FS");
+        const commonPath = sheetPathMap.get("Common");
+        if (!fsPath || !commonPath) {
+          throw new Error("找不到「FS」或「Common」分頁，請確認是否選對總表檔案。");
+        }
+
+        let ssDoc = null;
+        const ssStrings = [];
+        if (zip.file("xl/sharedStrings.xml")) {
+          ssDoc = await readXml("xl/sharedStrings.xml");
+          const siNodes = Array.from(ssDoc.getElementsByTagName("si"));
+          for (const si of siNodes) {
+            let acc = "";
+            for (let ch = si.firstChild; ch; ch = ch.nextSibling) {
+              if (ch.nodeType !== 1) continue;
+              const ln = ch.localName || ch.nodeName;
+              if (ln === "t") {
+                acc += ch.textContent || "";
+              } else if (ln === "r") {
+                const tNodes = ch.getElementsByTagName("t");
+                for (let k = 0; k < tNodes.length; k++) acc += tNodes[k].textContent || "";
+              }
+            }
+            ssStrings.push(acc);
+          }
+        } else {
+          ssDoc = parser.parseFromString(
+            `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><sst xmlns="${MAIN_NS}" count="0" uniqueCount="0"></sst>`,
+            "application/xml"
+          );
+        }
+
+        const sstRoot = ssDoc.documentElement;
+        function addSharedString(str) {
+          const si = ssDoc.createElementNS(MAIN_NS, "si");
+          const t = ssDoc.createElementNS(MAIN_NS, "t");
+          t.textContent = str;
+          si.appendChild(t);
+          sstRoot.appendChild(si);
+          const idx = ssStrings.length;
+          ssStrings.push(str);
+          const prevCount = parseInt(sstRoot.getAttribute("count") || "0", 10);
+          const prevUnique = parseInt(sstRoot.getAttribute("uniqueCount") || String(idx), 10);
+          sstRoot.setAttribute("count", String(prevCount + 1));
+          sstRoot.setAttribute("uniqueCount", String(prevUnique + 1));
+          return idx;
+        }
+
+        const stylesDoc = await readXml("xl/styles.xml");
+        const fillsEl = stylesDoc.getElementsByTagName("fills")[0];
+        const fillList = Array.from(fillsEl.getElementsByTagName("fill"));
+
+        function isWhiteFill(fillId) {
+          const f = fillList[fillId];
+          if (!f) return true;
+          const pf = f.getElementsByTagName("patternFill")[0];
+          if (!pf) return true;
+          const pt = pf.getAttribute("patternType") || "none";
+          if (pt === "none") return true;
+          const fg = pf.getElementsByTagName("fgColor")[0];
+          if (!fg) return true;
+          const rgb = (fg.getAttribute("rgb") || "").toUpperCase();
+          if (rgb === "FFFFFFFF" || rgb === "00FFFFFF") return true;
+          if (rgb) return false;
+          const theme = fg.getAttribute("theme");
+          const tint = parseFloat(fg.getAttribute("tint") || "0");
+          return theme === "0" && tint >= -0.05;
+        }
+
+        let greenFillId = -1;
+        for (let i = 0; i < fillList.length; i++) {
+          const pf = fillList[i].getElementsByTagName("patternFill")[0];
+          const fg = pf && pf.getElementsByTagName("fgColor")[0];
+          if (
+            pf &&
+            pf.getAttribute("patternType") === "solid" &&
+            fg &&
+            (fg.getAttribute("rgb") || "").toUpperCase() === "FF92D050"
+          ) {
+            greenFillId = i;
+            break;
+          }
+        }
+        if (greenFillId === -1) {
+          const newFill = stylesDoc.createElementNS(MAIN_NS, "fill");
+          const pf = stylesDoc.createElementNS(MAIN_NS, "patternFill");
+          pf.setAttribute("patternType", "solid");
+          const fg = stylesDoc.createElementNS(MAIN_NS, "fgColor");
+          fg.setAttribute("rgb", "FF92D050");
+          const bg = stylesDoc.createElementNS(MAIN_NS, "bgColor");
+          bg.setAttribute("indexed", "64");
+          pf.appendChild(fg);
+          pf.appendChild(bg);
+          newFill.appendChild(pf);
+          fillsEl.appendChild(newFill);
+          greenFillId = fillList.length;
+          fillList.push(newFill);
+          fillsEl.setAttribute("count", String(fillList.length));
+        }
+
+        const cellXfsEl = stylesDoc.getElementsByTagName("cellXfs")[0];
+        const xfList = Array.from(cellXfsEl.children).filter(
+          (el) => (el.localName || el.nodeName) === "xf"
+        );
+
+        function isCellWhite(xfIdx) {
+          const xf = xfList[xfIdx] || xfList[0];
+          if (!xf) return true;
+          return isWhiteFill(parseInt(xf.getAttribute("fillId") || "0", 10));
+        }
+
+        const greenXfCache = new Map();
+        function getOrCreateGreenXf(origIdx) {
+          if (greenXfCache.has(origIdx)) return greenXfCache.get(origIdx);
+          const baseXf = xfList[origIdx] || xfList[0];
+          const clone = baseXf.cloneNode(true);
+          clone.setAttribute("numFmtId", "0");
+          clone.setAttribute("applyNumberFormat", "1");
+          clone.setAttribute("fillId", String(greenFillId));
+          clone.setAttribute("applyFill", "1");
+          clone.setAttribute("quotePrefix", "1");
+          cellXfsEl.appendChild(clone);
+          const newIdx = xfList.length;
+          xfList.push(clone);
+          cellXfsEl.setAttribute("count", String(xfList.length));
+          greenXfCache.set(origIdx, newIdx);
+          return newIdx;
+        }
+
+        function indexSheet(sheetDoc) {
+          const sheetData = sheetDoc.getElementsByTagName("sheetData")[0];
+          const rowMap = new Map();
+          const cellMap = new Map();
+          Array.from(sheetData.getElementsByTagName("row")).forEach((rowEl) => {
+            const rNum = parseInt(rowEl.getAttribute("r") || "0", 10);
+            rowMap.set(rNum, rowEl);
+            Array.from(rowEl.getElementsByTagName("c")).forEach((cEl) => {
+              const ref = cEl.getAttribute("r");
+              if (ref) cellMap.set(ref, cEl);
+            });
+          });
+
+          function isEmptyWhiteCell(r, c) {
+            const ref = colToLetter(c) + r;
+            const cEl = cellMap.get(ref);
+            if (!cEl) return true;
+            const sIdx = parseInt(cEl.getAttribute("s") || "0", 10);
+            if (!isCellWhite(sIdx)) return false;
+            const tAttr = cEl.getAttribute("t") || "";
+            if (tAttr === "s") {
+              const vEl = cEl.getElementsByTagName("v")[0];
+              if (!vEl || vEl.textContent == null || vEl.textContent === "") return true;
+              const str = ssStrings[parseInt(vEl.textContent, 10)] || "";
+              return String(str).trim() === "";
+            }
+            if (tAttr === "inlineStr") {
+              const isEl = cEl.getElementsByTagName("is")[0];
+              return !isEl || String(isEl.textContent || "").trim() === "";
+            }
+            const vEl = cEl.getElementsByTagName("v")[0];
+            return !vEl || String(vEl.textContent || "").trim() === "";
+          }
+
+          function writeGreenStringCell(r, c, strVal) {
+            const ref = colToLetter(c) + r;
+            let rowEl = rowMap.get(r);
+            if (!rowEl) {
+              rowEl = sheetDoc.createElementNS(MAIN_NS, "row");
+              rowEl.setAttribute("r", String(r));
+              sheetData.appendChild(rowEl);
+              rowMap.set(r, rowEl);
+            }
+            let cEl = cellMap.get(ref);
+            let origS = 0;
+            if (!cEl) {
+              cEl = sheetDoc.createElementNS(MAIN_NS, "c");
+              cEl.setAttribute("r", ref);
+              let inserted = false;
+              const children = Array.from(rowEl.getElementsByTagName("c"));
+              for (const existing of children) {
+                const exLetters = (existing.getAttribute("r") || "").replace(/\d+/g, "");
+                if (letterToCol(exLetters) > c) {
+                  rowEl.insertBefore(cEl, existing);
+                  inserted = true;
+                  break;
+                }
+              }
+              if (!inserted) rowEl.appendChild(cEl);
+              cellMap.set(ref, cEl);
+            } else {
+              origS = parseInt(cEl.getAttribute("s") || "0", 10);
+            }
+
+            const newS = getOrCreateGreenXf(origS);
+            const ssIdx = addSharedString(strVal);
+            cEl.setAttribute("s", String(newS));
+            cEl.setAttribute("t", "s");
+            while (cEl.firstChild) cEl.removeChild(cEl.firstChild);
+            const vEl = sheetDoc.createElementNS(MAIN_NS, "v");
+            vEl.textContent = String(ssIdx);
+            cEl.appendChild(vEl);
+          }
+
+          return { isEmptyWhiteCell, writeGreenStringCell };
+        }
+
+        const fsDoc = await readXml(fsPath);
+        const comDoc = await readXml(commonPath);
+        const fsIdx = indexSheet(fsDoc);
+        const comIdx = indexSheet(comDoc);
+
+        const { t1Start, t2Start } = getGsTowerStartRows();
+        const blocks = [
+          { helper: fsIdx, gsStart: t1Start, excelStart: 3, gsCols: [2, 35], skipGs: new Set([10, 23]), cOff: 2 },
+          { helper: fsIdx, gsStart: t2Start, excelStart: 28, gsCols: [2, 35], skipGs: new Set([10, 23]), cOff: 2 },
+          { helper: comIdx, gsStart: t1Start, excelStart: 4, gsCols: [40, 48], skipGs: new Set(), cOff: -32 },
+          { helper: comIdx, gsStart: t2Start, excelStart: 30, gsCols: [40, 48], skipGs: new Set(), cOff: -32 }
+        ];
+
+        let addedCount = 0;
+        for (const b of blocks) {
+          for (let offset = 0; offset < 22; offset++) {
+            const gr = b.gsStart + offset;
+            const tr = b.excelStart + offset;
+            for (let gc = b.gsCols[0]; gc <= b.gsCols[1]; gc++) {
+              if (b.skipGs.has(gc)) continue;
+              const tc = gc + b.cOff;
+              const gTxt = getGsVal(gr, gc);
+              if (!gTxt) continue;
+              if (b.helper.isEmptyWhiteCell(tr, tc)) {
+                b.helper.writeGreenStringCell(tr, tc, gTxt);
+                addedCount++;
+              }
+            }
+          }
+        }
+
+        if (addedCount > 0) {
+          zip.file("xl/sharedStrings.xml", serializer.serializeToString(ssDoc));
+          zip.file("xl/styles.xml", serializer.serializeToString(stylesDoc));
+          zip.file(fsPath, serializer.serializeToString(fsDoc));
+          zip.file(commonPath, serializer.serializeToString(comDoc));
+        }
+
+        const outBlob = await zip.generateAsync({
+          type: "blob",
+          mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          compression: "DEFLATE"
+        });
+
+        return { blob: outBlob, addedCount };
+      }
+
+      async function runMasterMerge() {
+        if (!uploadedBuffer || !gsGrid) return;
+        try {
+          btnMasterXlsx.disabled = true;
+          showBanner("⏳ 正在處理...", false);
+          const res = await processMasterWorkbook(uploadedBuffer);
+          processedMasterBlob = res.blob;
+          btnMasterXlsx.disabled = false;
+          dropZone.classList.add("loaded");
+          const statusTxt =
+            res.addedCount > 0
+              ? `✅ 已完成（新增 ${res.addedCount} 格）`
+              : `✅ 已完成（無新增修改）`;
+          showBanner(statusTxt, false);
+        } catch (err) {
+          showBanner("❌ 處理失敗：" + err.message, true);
+        }
+      }
+
+      async function handleSelectedFile(file) {
+        if (!file) return;
+        if (!file.name.toLowerCase().endsWith(".xlsx")) {
+          showBanner("❌ 請選擇 .xlsx 檔案", true);
+          return;
+        }
+        uploadedFileName = file.name;
+        uploadMainText.textContent = "📄 " + file.name;
+        uploadedBuffer = await file.arrayBuffer();
+        if (gsGrid) {
+          await runMasterMerge();
+        } else {
+          showBanner("⏳ 等待 Google Sheet 同步...", false);
+        }
+      }
+
+      xlsxInput.addEventListener("change", (e) => {
+        if (e.target.files && e.target.files[0]) handleSelectedFile(e.target.files[0]);
+      });
+
+      ["dragenter", "dragover"].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZone.classList.add("dragover");
+        });
+      });
+      ["dragleave", "drop"].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZone.classList.remove("dragover");
+        });
+      });
+      dropZone.addEventListener("drop", (e) => {
+        const dt = e.dataTransfer;
+        if (dt && dt.files && dt.files[0]) handleSelectedFile(dt.files[0]);
+      });
+
+      btnReloadGs.addEventListener("click", loadGoogleSheet);
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      }
+
+      btnMasterXlsx.addEventListener("click", () => {
+        if (!processedMasterBlob) return;
+        triggerDownload(processedMasterBlob, `TKW - Tower E&M Progress ${getCompactDate()}_FS.xlsx`);
+      });
+
+      btnSimpleXlsx.addEventListener("click", async () => {
+        const exportUrl = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=xlsx`;
+        const targetName = "【簡易版】TKW - Tower E&M Progress.xlsx";
+        const origLabel = btnSimpleXlsx.textContent;
+        btnSimpleXlsx.textContent = "⏳ 下載中...";
+        try {
+          const res = await fetch(exportUrl);
+          if (!res.ok) throw new Error("Direct fetch blocked");
+          const blob = await res.blob();
+          triggerDownload(blob, targetName);
+        } catch (_) {
+          const a = document.createElement("a");
+          a.href = exportUrl;
+          a.target = "_blank";
+          a.rel = "noopener";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        } finally {
+          btnSimpleXlsx.textContent = origLabel;
+        }
+      });
+
+      initTodayDate();
+      loadGoogleSheet();
+    })();
+  </script>
+</body>
+</html>
